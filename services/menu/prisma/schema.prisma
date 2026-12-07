@@ -1,0 +1,146 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+  output          = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["menu_schema"]
+}
+
+enum CatalogMenuStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("menu_schema")
+}
+
+enum MenuEventType {
+  MENU_VIEW
+  QR_SCAN
+  ITEM_VIEW
+
+  @@schema("menu_schema")
+}
+
+model Menu {
+  id           String        @id @default(uuid()) @db.Uuid
+  restaurantId String        @unique @map("restaurant_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  versions     MenuVersion[]
+
+  @@map("menus")
+  @@schema("menu_schema")
+}
+
+model CatalogMenu {
+  id           String            @id @default(uuid()) @db.Uuid
+  restaurantId String            @map("restaurant_id") @db.Uuid
+  name         String            @db.VarChar(120)
+  slug         String            @db.VarChar(120)
+  description  String?           @db.VarChar(500)
+  status       CatalogMenuStatus @default(DRAFT)
+  publishedAt  DateTime?         @map("published_at") @db.Timestamptz(6)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  categories   CatalogCategory[]
+
+  @@unique([restaurantId, slug])
+  @@index([restaurantId, status])
+  @@map("catalog_menus")
+  @@schema("menu_schema")
+}
+
+model CatalogCategory {
+  id          String      @id @default(uuid()) @db.Uuid
+  menuId      String      @map("menu_id") @db.Uuid
+  menu        CatalogMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  name        String      @db.VarChar(120)
+  description String?     @db.VarChar(500)
+  position    Int         @default(0)
+  isArchived  Boolean     @default(false) @map("is_archived")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  items       MenuItem[]
+
+  @@unique([menuId, name])
+  @@index([menuId, position])
+  @@map("catalog_categories")
+  @@schema("menu_schema")
+}
+
+model MenuItem {
+  id               String          @id @default(uuid()) @db.Uuid
+  categoryId       String          @map("category_id") @db.Uuid
+  category         CatalogCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name             String          @db.VarChar(160)
+  description      String?         @db.VarChar(1000)
+  priceMinor       Int             @map("price_minor")
+  currency         String          @db.VarChar(3)
+  isAvailable      Boolean         @default(true) @map("is_available")
+  isFeatured       Boolean         @default(false) @map("is_featured")
+  imageObjectKey   String?         @map("image_object_key") @db.VarChar(255)
+  imageContentType String?         @map("image_content_type") @db.VarChar(100)
+  position         Int             @default(0)
+  isArchived       Boolean         @default(false) @map("is_archived")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([categoryId, position])
+  @@map("menu_items")
+  @@schema("menu_schema")
+}
+
+model MenuVersion {
+  id                String   @id @default(uuid()) @db.Uuid
+  menuId            String   @map("menu_id") @db.Uuid
+  menu              Menu     @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  versionNumber     Int      @map("version_number")
+  objectKey         String   @unique @map("object_key") @db.VarChar(255)
+  originalFilename  String   @map("original_filename") @db.VarChar(255)
+  contentType       String   @map("content_type") @db.VarChar(100)
+  sizeBytes         BigInt   @map("size_bytes")
+  checksum          String?  @db.VarChar(64)
+  uploadedByAdminId String   @map("uploaded_by_admin_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([menuId, versionNumber])
+  @@index([menuId, createdAt])
+  @@map("menu_versions")
+  @@schema("menu_schema")
+}
+
+model MenuEvent {
+  id           String        @id @default(uuid()) @db.Uuid
+  eventKey     String        @unique @map("event_key") @db.Uuid
+  restaurantId String        @map("restaurant_id") @db.Uuid
+  menuId       String?       @map("menu_id") @db.Uuid
+  itemId       String?       @map("item_id") @db.Uuid
+  type         MenuEventType
+  source       String?       @db.VarChar(32)
+  occurredAt   DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  @@index([restaurantId, occurredAt])
+  @@index([menuId, occurredAt])
+  @@index([type, occurredAt])
+  @@map("menu_events")
+  @@schema("menu_schema")
+}
+
+model MenuActivityLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorAdminId  String   @map("actor_admin_id") @db.Uuid
+  restaurantId  String   @map("restaurant_id") @db.Uuid
+  action        String   @db.VarChar(64)
+  versionNumber Int?     @map("version_number")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@index([restaurantId, createdAt])
+  @@map("menu_activity_logs")
+  @@schema("menu_schema")
+}

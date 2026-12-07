@@ -1,0 +1,48 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+  output          = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["auth_schema"]
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  OWNER
+  TEAM_MEMBER
+
+  @@schema("auth_schema")
+}
+
+model AdminUser {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  isActive     Boolean  @default(true) @map("is_active")
+  role         UserRole @default(SUPER_ADMIN)
+  displayName  String?  @map("display_name") @db.VarChar(160)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("admin_users")
+  @@schema("auth_schema")
+}
+
+model OwnerInvitation {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @db.VarChar(254)
+  tenantName       String    @map("tenant_name") @db.VarChar(160)
+  tokenHash        String    @unique @map("token_hash") @db.VarChar(64)
+  invitedByAdminId String    @map("invited_by_admin_id") @db.Uuid
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt       DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email, expiresAt])
+  @@map("owner_invitations")
+  @@schema("auth_schema")
+}

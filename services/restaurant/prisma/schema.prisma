@@ -1,0 +1,187 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+  output          = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["restaurant_schema"]
+}
+
+enum RestaurantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+
+  @@schema("restaurant_schema")
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+
+  @@schema("restaurant_schema")
+}
+
+enum TenantMemberRole {
+  OWNER
+  MANAGER
+  EDITOR
+  VIEWER
+
+  @@schema("restaurant_schema")
+}
+
+enum PaymentStatus {
+  NOT_REQUIRED
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+
+  @@schema("restaurant_schema")
+}
+
+model TenantAccount {
+  id            String               @id @default(uuid()) @db.Uuid
+  ownerUserId   String               @unique @map("owner_user_id") @db.Uuid
+  name          String               @db.VarChar(160)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  members       TenantMember[]
+  restaurants   Restaurant[]
+  subscriptions TenantSubscription[]
+  invitations   TenantInvitation[]
+
+  @@map("tenant_accounts")
+  @@schema("restaurant_schema")
+}
+
+model TenantMember {
+  id              String           @id @default(uuid()) @db.Uuid
+  tenantAccountId String           @map("tenant_account_id") @db.Uuid
+  tenantAccount   TenantAccount    @relation(fields: [tenantAccountId], references: [id], onDelete: Cascade)
+  userId          String           @map("user_id") @db.Uuid
+  role            TenantMemberRole
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantAccountId, userId])
+  @@index([userId])
+  @@map("tenant_members")
+  @@schema("restaurant_schema")
+}
+
+model TenantInvitation {
+  id              String           @id @default(uuid()) @db.Uuid
+  tenantAccountId String           @map("tenant_account_id") @db.Uuid
+  tenantAccount   TenantAccount    @relation(fields: [tenantAccountId], references: [id], onDelete: Cascade)
+  email           String           @db.VarChar(254)
+  role            TenantMemberRole
+  tokenHash       String           @unique @map("token_hash") @db.VarChar(64)
+  invitedByUserId String           @map("invited_by_user_id") @db.Uuid
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(6)
+  acceptedAt      DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantAccountId, email, expiresAt])
+  @@map("tenant_invitations")
+  @@schema("restaurant_schema")
+}
+
+model PlanDefinition {
+  id                        String               @id @default(uuid()) @db.Uuid
+  code                      String               @unique @db.VarChar(40)
+  name                      String               @db.VarChar(80)
+  description               String               @db.VarChar(500)
+  maxRestaurants            Int?                 @map("max_restaurants")
+  maxMenusPerRestaurant     Int?                 @map("max_menus_per_restaurant")
+  maxMenuItemsPerRestaurant Int?                 @map("max_menu_items_per_restaurant")
+  maxHistoryVersions        Int?                 @map("max_history_versions")
+  trialDays                 Int                  @default(14) @map("trial_days")
+  features                  Json                 @default("{}") @db.JsonB
+  monthlyPriceMinor         BigInt?              @map("monthly_price_minor")
+  currency                  String?              @db.VarChar(3)
+  isActive                  Boolean              @default(true) @map("is_active")
+  createdAt                 DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subscriptions             TenantSubscription[]
+
+  @@map("plan_definitions")
+  @@schema("restaurant_schema")
+}
+
+model TenantSubscription {
+  id                String             @id @default(uuid()) @db.Uuid
+  tenantAccountId   String             @map("tenant_account_id") @db.Uuid
+  tenantAccount     TenantAccount      @relation(fields: [tenantAccountId], references: [id], onDelete: Restrict)
+  planId            String             @map("plan_id") @db.Uuid
+  plan              PlanDefinition     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status            SubscriptionStatus
+  paymentStatus     PaymentStatus      @default(NOT_REQUIRED) @map("payment_status")
+  periodStartsAt    DateTime           @map("period_starts_at") @db.Timestamptz(6)
+  periodEndsAt      DateTime?          @map("period_ends_at") @db.Timestamptz(6)
+  trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  renewsAt          DateTime?          @map("renews_at") @db.Timestamptz(6)
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
+  provider          String?            @db.VarChar(40)
+  providerReference String?            @map("provider_reference") @db.VarChar(255)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([tenantAccountId, createdAt])
+  @@map("tenant_subscriptions")
+  @@schema("restaurant_schema")
+}
+
+model Restaurant {
+  id              String           @id @default(uuid()) @db.Uuid
+  restaurantCode  String           @unique @map("restaurant_code") @db.VarChar(20)
+  name            String           @db.VarChar(160)
+  slug            String           @unique @db.VarChar(160)
+  contactEmail    String?          @map("contact_email") @db.VarChar(254)
+  status          RestaurantStatus @default(ACTIVE)
+  tenantAccountId String?          @map("account_id") @db.Uuid
+  tenantAccount   TenantAccount?   @relation(fields: [tenantAccountId], references: [id], onDelete: Restrict)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subscriptions   Subscription[]
+
+  @@map("restaurants")
+  @@schema("restaurant_schema")
+}
+
+model Subscription {
+  id           String             @id @default(uuid()) @db.Uuid
+  restaurantId String?            @map("restaurant_id") @db.Uuid
+  restaurant   Restaurant?        @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  planCode     String             @map("plan_code") @db.VarChar(40)
+  status       SubscriptionStatus
+  startsAt     DateTime           @map("starts_at") @db.Timestamptz(6)
+  endsAt       DateTime?          @map("ends_at") @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([restaurantId])
+  @@map("subscriptions")
+  @@schema("restaurant_schema")
+}
+
+model AdminActivityLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorAdminId String   @map("actor_admin_id") @db.Uuid
+  action       String   @db.VarChar(64)
+  entityType   String   @map("entity_type") @db.VarChar(32)
+  entityId     String   @map("entity_id") @db.Uuid
+  details      Json?    @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_activity_logs")
+  @@schema("restaurant_schema")
+}
