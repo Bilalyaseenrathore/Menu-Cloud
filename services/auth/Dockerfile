@@ -1,0 +1,33 @@
+FROM node:22-bookworm-slim AS build
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY services/auth/package.json services/auth/package.json
+COPY services/restaurant/package.json services/restaurant/package.json
+COPY services/menu/package.json services/menu/package.json
+RUN npm ci
+
+COPY . .
+RUN npm run build --workspace @menucloud/auth
+
+FROM node:22-bookworm-slim AS production
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY services/auth/package.json services/auth/package.json
+COPY services/restaurant/package.json services/restaurant/package.json
+COPY services/menu/package.json services/menu/package.json
+RUN npm ci --omit=dev
+
+COPY --from=build /app/services/auth/dist services/auth/dist
+COPY --from=build /app/services/auth/generated services/auth/generated
+
+USER node
+EXPOSE 3001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3001/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+CMD ["node", "services/auth/dist/server.js"]
+

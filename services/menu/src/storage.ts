@@ -2,6 +2,15 @@ import { copyFile, mkdir, readFile, rename, unlink, writeFile } from "node:fs/pr
 import crypto from "node:crypto";
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  S3ServiceException,
+} from "@aws-sdk/client-s3";
 
 export interface StoredObject {
   key: string;
@@ -15,6 +24,17 @@ export interface MenuStorage {
   read(key: string): Promise<Buffer>;
   delete(key: string): Promise<void>;
   publicUrl(key: string): string;
+}
+
+function isMissingS3Object(error: unknown): boolean {
+  return error instanceof S3ServiceException &&
+    (error.name === "NoSuchKey" || error.name === "NotFound" || error.$metadata.httpStatusCode === 404);
+}
+
+function missingObjectError(key: string): NodeJS.ErrnoException {
+  const error = new Error(`Stored menu object was not found: ${key}`) as NodeJS.ErrnoException;
+  error.code = "ENOENT";
+  return error;
 }
 
 export class LocalMenuStorage implements MenuStorage {
@@ -72,5 +92,63 @@ export class LocalMenuStorage implements MenuStorage {
     const target = path.resolve(root, key);
     if (!target.startsWith(`${root}${path.sep}`)) throw new Error("Invalid storage key");
     return target;
+  }
+}
+
+export class S3MenuStorage implements MenuStorage {
+  private readonly publicBaseUrl: string;
+
+  constructor(
+    private readonly bucket: string,
+    region: string,
+    publicBaseUrl = "/uploads",
+    private readonly client = new S3Client({ region }),
+  ) {
+    this.publicBaseUrl = publicBaseUrl.replace(/\/$/, "");
+  }
+
+  async put(key: string, bytes: Buffer): Promise<StoredObject> {
+    await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes }));
+    return { key, sizeBytes: bytes.length, publicUrl: this.publicUrl(key) };
+  }
+
+  async copy(sourceKey: string, destinationKey: string): Promise<StoredObject> {
+    try {
+      await this.client.send(new CopyObjectCommand({
+        Bucket: this.bucket,
+        Key: destinationKey,
+        CopySource: `${this.bucket}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`,
+      }));
+      const metadata = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: destinationKey }));
+      const sizeBytes = Number(metadata.ContentLength ?? 0);
+      return { key: destinationKey, sizeBytes, publicUrl: this.publicUrl(destinationKey) };
+    } catch (error) {
+      if (isMissingS3Object(error)) throw missingObjectError(sourceKey);
+      throw error;
+    }
+  }
+
+  async read(key: string): Promise<Buffer> {
+    try {
+      const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      if (!response.Body) throw new Error(`S3 returned an empty body for menu object: ${key}`);
+      return Buffer.from(await response.Body.transformToByteArray());
+    } catch (error) {
+      if (isMissingS3Object(error)) throw missingObjectError(key);
+      throw error;
+    }
+  }
+
+  async delete(key: string): Promise<void> {
+    try {
+      await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    } catch (error) {
+      if (isMissingS3Object(error)) return;
+      throw error;
+    }
+  }
+
+  publicUrl(key: string): string {
+    return `${this.publicBaseUrl}/${key}`;
   }
 }

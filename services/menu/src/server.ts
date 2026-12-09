@@ -10,7 +10,7 @@ import { inflateRawSync, inflateSync } from "node:zlib";
 import { z } from "zod";
 import { PrismaClient } from "../generated/client";
 import { errorHandler, HttpError } from "./error";
-import { LocalMenuStorage } from "./storage";
+import { LocalMenuStorage, S3MenuStorage, type MenuStorage } from "./storage";
 
 export const app = express();
 const prisma = new PrismaClient();
@@ -25,7 +25,19 @@ const internalTokenValue = internalToken;
 const restaurantServiceUrlValue = restaurantServiceUrl;
 
 const uploadDirectory = path.resolve(process.env.MENU_UPLOAD_DIR ?? "./uploads");
-const storage = new LocalMenuStorage(uploadDirectory, process.env.MENU_PUBLIC_BASE_URL ?? "/uploads");
+const storageDriver = (process.env.STORAGE_DRIVER ?? "local").toLowerCase();
+const publicBaseUrl = process.env.MENU_PUBLIC_BASE_URL ?? "/uploads";
+let storage: MenuStorage;
+if (storageDriver === "local") {
+  storage = new LocalMenuStorage(uploadDirectory, publicBaseUrl);
+} else if (storageDriver === "s3") {
+  const bucket = process.env.S3_BUCKET;
+  const region = process.env.AWS_REGION;
+  if (!bucket || !region) throw new Error("S3_BUCKET and AWS_REGION are required when STORAGE_DRIVER=s3");
+  storage = new S3MenuStorage(bucket, region, publicBaseUrl);
+} else {
+  throw new Error("STORAGE_DRIVER must be either local or s3");
+}
 const maxBytes = Number(process.env.MAX_MENU_UPLOAD_BYTES ?? 10 * 1024 * 1024);
 if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new Error("MAX_MENU_UPLOAD_BYTES must be a positive safe integer");
 
