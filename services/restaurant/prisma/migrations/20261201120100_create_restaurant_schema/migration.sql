@@ -1,3 +1,5 @@
+CREATE SCHEMA IF NOT EXISTS restaurant_schema;
+
 CREATE TYPE restaurant_schema."RestaurantStatus" AS ENUM ('ACTIVE', 'SUSPENDED', 'ARCHIVED');
 CREATE TYPE restaurant_schema."SubscriptionStatus" AS ENUM ('TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'EXPIRED');
 

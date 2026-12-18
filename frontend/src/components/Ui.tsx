@@ -47,8 +47,8 @@ export function Badge({ status }: { status: string }) {
 
 export function Modal({ open, title, children, onClose }: { open: boolean; title: string; children: ReactNode; onClose: () => void }) {
   if (!open) return null;
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17241d]/55 p-4 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-label={title}>
-    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_28px_90px_rgba(10,24,15,.28)]">
+  return <div className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#17241d]/55 p-4 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="ui-modal-panel w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_28px_90px_rgba(10,24,15,.28)]">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><h2 className="font-bold tracking-tight text-slate-900">{title}</h2><button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Close dialog"><X className="h-5 w-5" /></button></div>
       <div className="p-5">{children}</div>
     </div>

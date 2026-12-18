@@ -11,8 +11,15 @@ import { errorHandler, HttpError } from "./error";
 export const app = express();
 const prisma = new PrismaClient();
 const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret || jwtSecret.length < 32) throw new Error("JWT_SECRET must be set to at least 32 characters");
+const internalToken = process.env.INTERNAL_SERVICE_TOKEN;
+const placeholderSecretPattern = /(?:replace[-_ ]?with|change[-_ ]?me|set[-_ ]?me|placeholder)/i;
+export function isConfiguredSecret(value: string | undefined): value is string {
+  return Boolean(value && value.length >= 32 && !placeholderSecretPattern.test(value));
+}
+if (!isConfiguredSecret(jwtSecret)) throw new Error("JWT_SECRET must be a non-placeholder value of at least 32 characters");
+if (!isConfiguredSecret(internalToken)) throw new Error("INTERNAL_SERVICE_TOKEN must be a non-placeholder value of at least 32 characters");
 const jwtSecretValue = jwtSecret;
+const internalTokenValue = internalToken;
 const menuServiceUrl = process.env.MENU_SERVICE_URL ?? "http://localhost:3003";
 
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",").map((s) => s.trim()) ?? "http://localhost:5173" }));
@@ -45,7 +52,7 @@ function authenticate(req: AuthRequest, _res: Response, next: NextFunction) {
 }
 
 function requireInternal(req: Request, _res: Response, next: NextFunction) {
-  if (!process.env.INTERNAL_SERVICE_TOKEN || req.headers["x-internal-token"] !== process.env.INTERNAL_SERVICE_TOKEN) {
+  if (req.headers["x-internal-token"] !== internalTokenValue) {
     return next(new HttpError(403, "FORBIDDEN", "Internal service authentication failed"));
   }
   next();
@@ -793,6 +800,7 @@ app.get("/internal/users/:userId/restaurants", requireInternal, async (req, res,
   } catch (error) { next(error); }
 });
 
+app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route was not found")));
 app.use(errorHandler);
 const port = Number(process.env.RESTAURANT_PORT ?? 3002);
 export const server = process.env.NODE_ENV === "test" ? null : app.listen(port, () => console.log(`Restaurant service listening on ${port}`));

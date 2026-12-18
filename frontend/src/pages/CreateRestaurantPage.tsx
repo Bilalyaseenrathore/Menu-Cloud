@@ -52,7 +52,7 @@ export function CreateRestaurantPage() {
         {slugStatus !== "idle" && <p className={`-mt-4 text-xs font-medium ${slugStatus === "taken" ? "text-red-600" : slugStatus === "available" ? "text-emerald-700" : "text-slate-500"}`}>{slugStatus === "checking" ? "Checking URL availability…" : slugStatus === "available" ? "This public URL is available." : "This public URL is unavailable or invalid."}</p>}
         <Input label="Contact email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="manager@restaurant.com" />
         <p className="-mt-3 text-xs text-slate-500">Leave slug blank to create one from the restaurant name.</p>
-        <div className="flex justify-end gap-3 border-t border-slate-100 pt-5"><Link to="/restaurants"><Button type="button" variant="secondary">Cancel</Button></Link><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create restaurant"}</Button></div>
+        <div className="form-actions flex justify-end gap-3 border-t border-slate-100 pt-5"><Link to="/restaurants"><Button type="button" variant="secondary">Cancel</Button></Link><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create restaurant"}</Button></div>
       </form>
     </Card>
   </div>;

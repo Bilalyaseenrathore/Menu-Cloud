@@ -1,3 +1,5 @@
+CREATE SCHEMA IF NOT EXISTS menu_schema;
+
 CREATE TABLE menu_schema.menus (
   id UUID PRIMARY KEY,
   restaurant_id UUID NOT NULL,

@@ -14,6 +14,26 @@ services:
       timeout: 5s
       retries: 10
 
+  db-schemas:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      PGDATABASE: ${POSTGRES_DB:?POSTGRES_DB must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        psql -v ON_ERROR_STOP=1 \
+          -c 'CREATE SCHEMA IF NOT EXISTS auth_schema' \
+          -c 'CREATE SCHEMA IF NOT EXISTS restaurant_schema' \
+          -c 'CREATE SCHEMA IF NOT EXISTS menu_schema'
+
   auth-migrate:
     build:
       context: .
@@ -24,10 +44,10 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=auth_schema
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-schemas:
+        condition: service_completed_successfully
     command: ["npm", "run", "migrate", "--workspace", "@menucloud/auth"]
 
   restaurant-migrate:
@@ -40,10 +60,10 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=restaurant_schema
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-schemas:
+        condition: service_completed_successfully
     command: ["npm", "run", "migrate", "--workspace", "@menucloud/restaurant"]
 
   menu-migrate:
@@ -56,10 +76,10 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=menu_schema
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-schemas:
+        condition: service_completed_successfully
     command: ["npm", "run", "migrate", "--workspace", "@menucloud/menu"]
 
   auth:
@@ -73,7 +93,7 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PORT: 3001
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=auth_schema
     expose:
       - "3001"
     depends_on:
@@ -96,7 +116,7 @@ services:
     environment:
       NODE_ENV: production
       RESTAURANT_PORT: 3002
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=restaurant_schema
       MENU_SERVICE_URL: http://menu:3003
     expose:
       - "3002"
@@ -120,9 +140,11 @@ services:
     environment:
       NODE_ENV: production
       MENU_PORT: 3003
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
-      STORAGE_DRIVER: s3
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}?schema=menu_schema
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       RESTAURANT_SERVICE_URL: http://restaurant:3002
+    volumes:
+      - menu-uploads:/app/uploads
     expose:
       - "3003"
     depends_on:
@@ -153,7 +175,7 @@ services:
       dockerfile: nginx/Dockerfile
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${HTTP_PORT:-8080}:80"
     depends_on:
       frontend:
         condition: service_healthy
@@ -171,4 +193,5 @@ services:
 
 volumes:
   postgres-data:
+  menu-uploads:
 

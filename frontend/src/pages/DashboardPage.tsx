@@ -37,17 +37,7 @@ export function DashboardPage() {
       const menuActivity = results[3].status === "fulfilled" ? results[3].value.data.items : [];
       const restaurants = results[0].status === "fulfilled" ? results[0].value.data.recentRestaurants : [];
       const names = new Map(restaurants.map((restaurant) => [restaurant.id, restaurant.name]));
-      const recentActivity: ActivityLog[] = restaurantActivity.length || menuActivity.length
-        ? [...restaurantActivity, ...menuActivity]
-        : restaurants.map((restaurant): ActivityLog => ({
-          id: restaurant.id,
-          actorAdminId: "",
-          action: "restaurant.record.changed",
-          entityId: restaurant.id,
-          restaurantId: restaurant.id,
-          createdAt: restaurant.updatedAt,
-          details: { name: restaurant.name },
-        }));
+      const recentActivity: ActivityLog[] = [...restaurantActivity, ...menuActivity];
       setActivity(recentActivity
         .map((item) => ({
           ...item,
@@ -99,8 +89,8 @@ export function DashboardPage() {
     <section className="dashboard-hero mb-4"><div className="dashboard-hero-copy"><p className="dashboard-hero-date">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p><h1>Welcome back, {admin?.displayName?.trim().split(/\s+/)[0] || "Admin"}</h1><p>{summary ? `Your network has ${summary.restaurants.total} restaurants, ${summary.restaurants.active} active.` : "Your live restaurant network overview is ready."}</p></div><div className="dashboard-hero-actions"><Link to="/menus"><Button variant="secondary" className="dashboard-hero-secondary"><UploadCloud className="h-4 w-4" />Manage menus</Button></Link><Link to="/restaurants/new"><Button className="dashboard-hero-primary"><Plus className="h-4 w-4" />Add restaurant</Button></Link></div></section>
     {error && <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800"><span>{error}</span><Button variant="secondary" className="h-8" onClick={() => { setLoading(true); setReload((value) => value + 1); }}>Retry</Button></div>}
     {!loading && (summary?.restaurants.inactive || 0) > 0 && <div className="dashboard-attention mb-3"><TriangleAlert size={14}/><span><strong>{summary?.restaurants.inactive} inactive {summary?.restaurants.inactive === 1 ? "restaurant" : "restaurants"}</strong> may need a status review.</span><Link to="/restaurants">Review <ArrowUpRight size={12}/></Link></div>}
-    <div className="dashboard-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(({ label, value, icon: Icon, tone }) => <Card key={label} className="stat-card p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium text-slate-500">{label}</p>{loading ? <Skeleton className="mt-3 h-8 w-14" /> : <p className="mt-2 text-[28px] font-bold tracking-tight text-slate-900">{value ?? "—"}</p>}</div><div className={`stat-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="h-[18px] w-[18px]" /></div></div><div className="stat-foot mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-[10px] font-medium text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Live account data</div></Card>)}
+    <div className="dashboard-stats grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {stats.map(({ label, value, icon: Icon, tone }) => <Card key={label} className="stat-card p-3 sm:p-5"><div className="flex items-start justify-between gap-2 sm:gap-3"><div className="min-w-0"><p className="text-xs font-medium text-slate-500">{label}</p>{loading ? <Skeleton className="mt-3 h-8 w-14" /> : <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">{value ?? "—"}</p>}</div><div className={`stat-icon grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-10 sm:w-10 ${tone}`}><Icon className="h-[18px] w-[18px]" /></div></div><div className="stat-foot mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-[10px] font-medium text-slate-500 sm:mt-4"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />Live account data</div></Card>)}
     </div>
     <div className="dashboard-panels mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(280px,.75fr)]">
       <Card className="dashboard-chart-card p-5 sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="panel-kicker">Network pulse</p><h2 className="mt-1 font-bold text-slate-900">Recent activity</h2><p className="mt-1 text-xs text-slate-500">Recorded restaurant and menu updates · last 7 days</p></div><span className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-500">7 days</span></div>

@@ -49,12 +49,12 @@ export function PublicMenuPage() {
   const restaurantMark = menu?.restaurant.name?.trim().charAt(0).toLocaleUpperCase() || "R";
   return <main className="public-menu min-h-screen text-slate-900">
     <header className="public-menu-header relative z-10 border-b border-[#e9e3d8] bg-[#fffdf8]/90 backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-3 px-3 sm:gap-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-3.5">
           <div aria-hidden="true" className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#d6c39a] bg-[#263c31] font-serif text-[22px] font-semibold text-[#f1d89e] shadow-[0_4px_12px_rgba(38,60,49,.2)] after:absolute after:inset-[4px] after:rounded-full after:border after:border-[#f1d89e]/35">{restaurantMark}</div>
           <div className="min-w-0"><p className="truncate font-serif text-lg font-semibold tracking-[-.02em] text-[#26392f] sm:text-xl">{menu?.restaurant.name || "Restaurant Menu"}</p><p className="mt-1 text-[9px] font-semibold uppercase tracking-[.24em] text-[#9a8460]">Restaurant · Public menu</p></div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">{state === "ready" && <div className="flex items-center gap-2 rounded-full border border-[#e5eadf] bg-white/70 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#4a7255]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5b9a69]"/>CURRENT MENU</div>}<ThemeToggle /></div>
+        <div className="public-menu-actions flex shrink-0 items-center gap-2">{state === "ready" && <div className="public-menu-current flex items-center gap-2 rounded-full border border-[#e5eadf] bg-white/70 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#4a7255]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5b9a69]"/>CURRENT MENU</div>}<ThemeToggle /></div>
       </div>
     </header>
     <div className="public-menu-backdrop pointer-events-none fixed inset-x-0 top-[82px] bottom-0" aria-hidden="true"/>

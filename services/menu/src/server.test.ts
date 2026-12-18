@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { deflateRawSync, deflateSync } from "node:zlib";
-import { app, detectImage, detectMenuFile } from "./server";
+import { app, detectImage, detectMenuFile, isConfiguredSecret } from "./server";
 
 function validPng() {
   const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -122,6 +124,17 @@ function validPdf() {
 }
 
 describe("menu service", () => {
+  it("rejects placeholder service secrets", () => {
+    expect(isConfiguredSecret("REPLACE_WITH_AT_LEAST_32_RANDOM_CHARACTERS")).toBe(false);
+    expect(isConfiguredSecret("x".repeat(32))).toBe(true);
+  });
+
+  it("returns JSON for unknown API routes", async () => {
+    const response = await request(app).get("/api/not-a-route");
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
   it("rejects unauthenticated upload", async () => {
     const response = await request(app)
       .post("/api/restaurants/00000000-0000-4000-8000-000000000000/menu/versions")
@@ -137,6 +150,33 @@ describe("menu service", () => {
   it("rejects unauthenticated menu history", async () => {
     const response = await request(app).get("/api/restaurants/00000000-0000-4000-8000-000000000000/menu/versions");
     expect(response.status).toBe(401);
+  });
+
+  it("limits menu summaries and activity to the caller's restaurant memberships", async () => {
+    const userId = randomUUID();
+    const token = jwt.sign({ type: "admin", email: "owner@menucloud.local", role: "OWNER" }, process.env.JWT_SECRET!, {
+      subject: userId,
+      expiresIn: "1m",
+    });
+    const fetchMock = vi.fn()
+      .mockImplementation(async () => new Response(JSON.stringify({ restaurantIds: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const summary = await request(app).get("/api/menus/summary").set("Authorization", `Bearer ${token}`);
+      expect(summary.status).toBe(200);
+      expect(summary.body).toEqual({ totalMenus: 0, totalVersions: 0, restaurantsWithMenus: 0 });
+
+      const activity = await request(app).get("/api/menus/activity").set("Authorization", `Bearer ${token}`);
+      expect(activity.status).toBe(200);
+      expect(activity.body).toEqual({ items: [] });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({
+        "x-user-id": userId,
+        "x-user-role": "OWNER",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("rejects unauthenticated internal menu cleanup", async () => {

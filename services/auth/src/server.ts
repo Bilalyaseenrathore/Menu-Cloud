@@ -9,12 +9,13 @@ import jwt, { type JwtPayload } from "jsonwebtoken";
 import { z } from "zod";
 import { PrismaClient, UserRole } from "../generated/client";
 import { errorHandler, HttpError } from "./error";
+import { isConfiguredSecret } from "./securityConfig";
 
 export const app = express();
 const prisma = new PrismaClient();
 app.set("trust proxy", process.env.TRUST_PROXY ?? "loopback");
 const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret || jwtSecret.length < 32) throw new Error("JWT_SECRET must be set to at least 32 characters");
+if (!isConfiguredSecret(jwtSecret)) throw new Error("JWT_SECRET must be a non-placeholder value of at least 32 characters");
 const jwtSecretValue = jwtSecret;
 const jwtExpiresIn = process.env.JWT_EXPIRES_IN ?? "1h";
 const expiry = /^([1-9]\d*)(s|m|h|d)$/.exec(jwtExpiresIn);
@@ -178,6 +179,7 @@ app.post("/api/auth/register-owner", async (req, res, next) => {
   }
 });
 
+app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route was not found")));
 app.use(errorHandler);
 
 const port = Number(process.env.AUTH_PORT ?? 3001);

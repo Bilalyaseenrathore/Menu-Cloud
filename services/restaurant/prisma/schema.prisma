@@ -145,7 +145,7 @@ model Restaurant {
   slug            String           @unique @db.VarChar(160)
   contactEmail    String?          @map("contact_email") @db.VarChar(254)
   status          RestaurantStatus @default(ACTIVE)
-  tenantAccountId String?          @map("account_id") @db.Uuid
+  tenantAccountId String?          @map("tenant_account_id") @db.Uuid
   tenantAccount   TenantAccount?   @relation(fields: [tenantAccountId], references: [id], onDelete: Restrict)
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)

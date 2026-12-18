@@ -14,8 +14,8 @@
   --app-border: #e3e8e2;
 }
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--app-canvas); }
+html { min-width: 0; scroll-behavior: smooth; }
+body { margin: 0; min-width: 0; min-height: 100vh; background: var(--app-canvas); }
 button, input, select, textarea { font: inherit; }
 button:not(:disabled), [role="button"] { cursor: pointer; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -57,29 +57,18 @@ a { text-decoration-thickness: from-font; text-underline-offset: 3px; }
 .menu-management-page input[type="file"]::file-selector-button:hover { background: #dce8db; }
 
 /* Login and authentication */
-.login-screen { background: #f7f8f5; }
-.login-story-panel { background: radial-gradient(ellipse at 88% 10%,rgba(200,183,117,.17),transparent 32%),radial-gradient(ellipse at 16% 84%,rgba(108,146,111,.17),transparent 42%),linear-gradient(145deg,#1c392a,#172d22 74%,#203b2c); }
-.login-story-panel::before,.login-story-panel::after { position: absolute; content: ""; pointer-events: none; }
-.login-story-panel::before { right: -18vw; top: 12%; width: min(62vw,740px); aspect-ratio: 1; border: 1px solid rgba(225,204,142,.15); border-radius: 50%; box-shadow: 0 0 0 42px rgba(225,204,142,.025),0 0 0 92px rgba(225,204,142,.02); }
-.login-story-panel::after { right: 7%; bottom: 11%; width: 28vw; aspect-ratio: 1; border: 1px solid rgba(225,204,142,.10); border-radius: 50%; }
-.login-auth-panel { background: linear-gradient(145deg,#fff 0%,#fafbf8 100%); }
+.login-screen { position: relative; isolation: isolate; background: linear-gradient(90deg,rgba(16,23,19,.32),rgba(16,23,19,.12) 46%,rgba(16,23,19,.42)),url("/restaurant-login.jpg") center/cover no-repeat; }
+.login-auth-panel { background: rgba(255,255,255,.96) !important; }
 .login-form { animation: page-in .45s ease-out both; }
-.login-illustration-glow { background: radial-gradient(circle,rgba(213,190,119,.19),rgba(213,190,119,.035) 56%,transparent 72%); filter: blur(4px); }
-.login-plate { animation: plate-float 7s ease-in-out infinite; }
 .login-form > button[type="submit"] { box-shadow: 0 8px 18px rgba(40,82,61,.16); }
 .login-form > button[type="submit"]:hover { box-shadow: 0 11px 22px rgba(40,82,61,.22); }
 .dashboard-page .page-heading { position: relative; padding: 18px 20px; border: 1px solid rgba(225,232,223,.85); border-radius: 18px; background: linear-gradient(110deg,rgba(255,255,255,.94),rgba(247,249,245,.88)); box-shadow: 0 4px 16px rgba(26,41,31,.025); }
 .dashboard-page .stat-card { min-height: 116px; }
 .dashboard-page > .mt-5 > .ui-card { border-radius: 18px; }
 .dashboard-page > .mt-5 > .ui-card:first-child > div:first-child { background: linear-gradient(90deg,#fff,#fbfcfa); }
-@keyframes plate-float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
-
 @keyframes page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 639px) {
-  .login-story-panel { min-height: 138px; padding: 20px 24px; }
-  .login-auth-panel { min-height: calc(100vh - 138px); padding: 36px 24px; }
-  .login-form { max-width: 440px; }
   .dashboard-page .page-heading { padding: 16px; border-radius: 15px; }
   .app-main { padding-top: 20px; }
   .page-heading { align-items: flex-start; }
@@ -297,11 +286,6 @@ html[data-theme="dark"] .menu-version-image,html[data-theme="dark"] .menu-versio
   .menu-static-preview.menu-viewer { min-height: 72vh !important; }
   .menu-static-preview .menu-pdf-pages { max-height: calc(100vh - 180px) !important; }
   .menu-version-list { grid-template-columns: minmax(0,1fr); padding: 11px; }
-}
-
-@media (min-width: 640px) and (max-width: 1023px) {
-  .login-story-panel { min-height: 180px; }
-  .login-auth-panel { min-height: calc(100vh - 180px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -591,7 +575,7 @@ html[data-theme="light"] .dashboard-page .dashboard-chart-card,html[data-theme="
   .dashboard-attention { align-items: flex-start; }
 }
 
-/* MenuCloud theme system. The sidebar retains its dark identity in either mode. */
+/* The sidebar retains its dark identity in either dashboard theme. */
 html[data-theme="light"] {
   --app-canvas: #f4efe7;
   --app-border: #e8dfd2;
@@ -709,13 +693,6 @@ html[data-theme="dark"] [class*="bg-[#28523d]"],html[data-theme="dark"] [class*=
 html[data-theme="dark"] [class*="bg-[#28523d]"]:hover,html[data-theme="dark"] [class*="bg-[#293e32]"]:hover { background-color: #d47b56 !important; }
 html[data-theme="dark"] .bg-\[\#f7f9f6\],html[data-theme="dark"] .bg-\[\#fafbf9\] { background-color: #292623 !important; }
 html[data-theme="dark"] .border-\[\#e2e8e1\],html[data-theme="dark"] .border-\[\#dfe7de\] { border-color: #413a33 !important; }
-html[data-theme="dark"] .login-screen { background: #171615; }
-html[data-theme="dark"] .login-story-panel { background: radial-gradient(ellipse at 90% 12%,rgba(209,116,73,.17),transparent 36%),linear-gradient(145deg,#24201c,#151311 75%); }
-html[data-theme="dark"] .login-auth-panel { background: linear-gradient(145deg,#211f1d,#191817); }
-html[data-theme="dark"] .login-auth-panel h2 { color: #f2ece4 !important; }
-html[data-theme="dark"] .login-auth-panel p,html[data-theme="dark"] .login-auth-panel label span { color: #aaa095 !important; }
-html[data-theme="dark"] .login-auth-panel input { border-color: #45403a; background: #242220; color: #f1ece6; }
-html[data-theme="dark"] .login-auth-panel button[type="submit"] { background: #b96d49; border-color: #b96d49; }
 html[data-theme="dark"] .public-menu { background: #191715 !important; color: #f0ece6 !important; }
 html[data-theme="dark"] .public-menu-backdrop { background: radial-gradient(ellipse at 50% 5%,rgba(61,47,36,.55),transparent 58%),linear-gradient(180deg,#191715,#211d19) !important; }
 html[data-theme="dark"] .public-menu-header { border-color: #38312b !important; background: rgba(31,28,25,.92) !important; }
@@ -734,4 +711,154 @@ html[data-theme="dark"] .form-card { background: #211f1d !important; }
   .status-chart-layout { flex-direction: column; gap: 20px; padding-block: 4px 12px; }
   .status-legend { width: min(100%,240px); }
   .activity-time { width: 48px; flex-wrap: wrap; justify-content: end; }
+}
+
+@media (min-width: 1024px) {
+  .login-screen { justify-items: end; }
+}
+
+.login-screen .login-form h2 { color: #111827 !important; }
+.login-screen .login-form p { color: #64748b !important; }
+.login-screen .login-form label > span { color: #334155 !important; }
+html[data-theme] .login-screen .login-form input { border-color: #e2e8f0 !important; background-color: #fff !important; color: #0f172a !important; }
+html[data-theme] .login-screen .login-form input::placeholder { color: #94a3b8 !important; }
+.login-screen .login-form button[type="submit"] { border-color: #28523d !important; background-color: #28523d !important; color: #fff !important; }
+.login-screen .login-form button[type="button"] { color: #94a3b8 !important; }
+.login-screen .login-form button[type="button"]:hover { color: #334155 !important; }
+
+.app-page,.app-main > div { min-width: 0; }
+.app-topbar { min-width: 0; }
+.app-topbar > div { min-width: 0; }
+.ui-card { min-width: 0; }
+.ui-modal-backdrop { align-items: safe center; }
+.ui-modal-panel { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.restaurant-detail-actions > button,.restaurant-detail-actions > a { min-width: 0; }
+.restaurant-detail-actions > a > button { width: 100%; }
+.profile-section-heading h2 { font-size: 13px; }
+.profile-section-heading p { font-size: 11px; }
+.profile-details-list dt { font-size: 10px; }
+.profile-details-list dd { font-size: 12px; }
+.profile-preference-row strong,.profile-session-summary strong { font-size: 12px; }
+.profile-preference-row span,.profile-session-summary div > span { font-size: 10px; }
+.profile-theme-state { font-size: 10px; }
+.menu-side-heading h2 { font-size: 13px; }
+.menu-side-heading p,.menu-side-empty,.menu-no-versions { font-size: 11px; }
+.menu-live-meta > span,.menu-live-filename,.menu-public-url > span { font-size: 10px; }
+.menu-upload-trigger strong { font-size: 11px; }
+.menu-upload-trigger small { font-size: 10px; }
+
+@media (max-width: 1023px) {
+  .app-main { padding-inline: clamp(12px,2.5vw,24px); }
+  .menu-viewer-controls { flex-wrap: wrap; justify-content: center; }
+}
+
+@media (max-width: 639px) {
+  .app-main { padding-top: 18px; padding-bottom: 28px; }
+  .app-topbar { gap: 8px; }
+  .app-topbar > div:last-child { gap: 8px; }
+  .app-topbar .theme-toggle { width: 40px; justify-content: center; padding-inline: 0; }
+  .page-title { font-size: clamp(1.45rem,6vw,1.8rem); }
+  .page-heading { gap: 12px; }
+  .dashboard-page .dashboard-stats { gap: 10px; }
+  .dashboard-page .stat-card { min-height: 112px; border-radius: 14px !important; }
+  .dashboard-page .stat-foot { font-size: 9px; }
+  .dashboard-chart-card { padding: 14px; }
+  .dashboard-chart-card .activity-chart { margin-top: 18px; }
+  .restaurant-toolbar { padding: 12px; }
+  .restaurant-status-filter { min-height: 38px; }
+  .restaurant-pagination { align-items: stretch; flex-direction: column; gap: 10px; padding: 13px 14px; }
+  .restaurant-pagination > span { text-align: center; }
+  .restaurant-pagination > div { width: 100%; }
+  .restaurant-pagination > div > button { min-height: 40px; flex: 1; justify-content: center; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions > a,.form-actions > button { flex: 1 1 135px; }
+  .form-actions > a > button,.form-actions > button { width: 100%; min-height: 42px; }
+  .restaurant-detail-actions { width: 100%; }
+  .restaurant-detail-actions > button,.restaurant-detail-actions > a { flex: 1 1 145px; }
+  .restaurant-detail-actions > button { min-height: 42px; }
+  .restaurant-detail-actions > a > button { min-height: 42px; }
+  .ui-modal-backdrop { align-items: safe center; padding: 12px; }
+  .ui-modal-panel { border-radius: 18px; }
+  .menu-preview-actions { justify-content: stretch; }
+  .menu-preview-actions > button { flex: 1 1 145px; min-height: 40px; }
+  .menu-viewer > div:first-child { align-items: flex-start; }
+  .menu-viewer-controls { width: 100%; justify-content: center; }
+  .menu-viewer-controls > .menu-viewer-divider { display: none; }
+  .menu-viewer-controls > button { width: 38px; height: 38px; }
+  .public-menu-current { gap: 5px; padding-inline: 8px; font-size: 9px; }
+}
+
+@media (max-width: 420px) {
+  .app-main { padding-inline: 12px; }
+  .dashboard-page .stat-card { padding: 11px; }
+  .dashboard-page .stat-icon { height: 32px; width: 32px; }
+  .dashboard-page .stat-foot { align-items: flex-start; line-height: 1.35; }
+  .restaurants-page .restaurants-heading > div:last-child { width: 100%; }
+  .restaurants-page .restaurants-heading > div:last-child > a { flex: 1; }
+  .restaurants-page .restaurants-heading > div:last-child > a > button { width: 100%; min-height: 42px; }
+  .restaurant-detail-identity { gap: 12px; }
+  .profile-identity-card { padding: 12px; }
+  .profile-section-card { padding: 14px; }
+  .public-menu-header > div { gap: 8px; padding-inline: 10px; }
+  .public-menu-header > div > div:first-child { gap: 8px; }
+  .public-menu-header > div > div:first-child > div:first-child { width: 38px; height: 38px; font-size: 18px; }
+  .public-menu-header > div > div:first-child > div:last-child > p:first-child { font-size: 15px; }
+  .public-menu-current { font-size: 8px; }
+  .public-menu-actions { gap: 6px; }
+  .public-menu-actions .theme-toggle { width: 36px; height: 36px; padding-inline: 0; justify-content: center; }
+}
+
+.dashboard-hero { min-height: 132px; border-radius: 20px; padding: 22px 24px; }
+.dashboard-hero-date { font-size: 10px; }
+.dashboard-hero h1 { font-size: clamp(22px,2.4vw,30px); letter-spacing: -.04em; }
+.dashboard-hero-copy > p:last-child { font-size: 13px; line-height: 1.5; }
+.dashboard-hero-actions { gap: 10px; }
+.dashboard-hero-actions button { min-height: 42px; height: auto; border-radius: 11px; padding: 10px 14px; font-size: 12px; }
+.dashboard-page .stat-card > div:first-child > div:first-child > p:first-child { font-size: 12px; line-height: 1.4; }
+.dashboard-page .stat-foot { font-size: 10px; }
+.restaurant-stat-card > span { font-size: 11px; }
+.restaurant-stat-card small { font-size: 10px; }
+.restaurant-status-filter { min-height: 36px; font-size: 11px; }
+.restaurant-display-card { min-height: 146px; padding: 16px; }
+.restaurant-display-top { min-height: 40px; }
+.restaurant-display-mark { width: 40px; height: 40px; border-radius: 13px; font-size: 17px; }
+.restaurant-display-top .ui-badge { font-size: 10px; }
+.restaurant-display-name { margin: 8px 0 0; }
+.restaurant-display-name h2 { font-size: 15px; }
+.restaurant-display-name > span { margin-top: 3px; font-size: 10px; }
+.restaurant-display-fields { margin-top: 12px; }
+.restaurant-display-fields span { display: block; font-size: 9px; }
+.restaurant-display-fields strong { margin-top: 3px; font-size: 11px; }
+.restaurant-display-actions { right: 12px; bottom: 12px; }
+.restaurant-icon-action { width: 34px; height: 34px; }
+.restaurant-display-actions > .restaurant-icon-action { display: grid; }
+.restaurant-manage-link { padding: 7px 10px; font-size: 10px; }
+.menu-chooser-option { min-height: 68px; }
+.menu-chooser-copy strong { font-size: 12px; }
+.menu-chooser-copy small { font-size: 10px; }
+
+@media (max-width: 639px) {
+  .dashboard-hero { min-height: 0; gap: 14px; padding: 18px; }
+  .dashboard-hero h1 { font-size: 22px; }
+  .dashboard-hero-copy > p:last-child { font-size: 12px; }
+  .dashboard-hero-actions { gap: 8px; }
+  .dashboard-hero-actions button { min-height: 42px; padding-inline: 9px; font-size: 11px; }
+  .dashboard-page .stat-card > div:first-child > div:first-child > p:first-child { font-size: 11px; }
+  .restaurant-display-card { min-height: 142px; padding: 14px; }
+  .restaurant-display-actions { right: 10px; bottom: 10px; }
+  .restaurant-icon-action { width: 36px; height: 36px; }
+  .restaurant-manage-link { min-height: 36px; }
+  .profile-section-heading p { font-size: 12px; line-height: 1.4; }
+  .profile-details-list dt { font-size: 10px; }
+  .profile-details-list dd { font-size: 12px; }
+  .menu-side-heading p,.menu-side-empty,.menu-no-versions { font-size: 12px; }
+  .menu-upload-trigger small { font-size: 11px; }
+}
+
+@media (max-width: 359px) {
+  .dashboard-hero-actions { align-items: stretch; flex-direction: column; }
+  .dashboard-hero-actions > a { flex: auto; }
+  .dashboard-hero-actions button { justify-content: center; }
+  .restaurant-display-actions { position: static; justify-content: flex-end; margin-top: 10px; }
+  .restaurant-display-fields { margin-top: 8px; }
 }

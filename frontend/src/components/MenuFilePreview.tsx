@@ -147,7 +147,7 @@ export function MenuFilePreview({ src, contentType, fileName, className = "" }: 
   if (contentType === "application/pdf") return <section ref={frameRef} aria-label="Restaurant menu PDF viewer" className={`menu-viewer flex w-full flex-col overflow-hidden rounded-2xl border border-[#ded9cd] bg-[#fffefa] shadow-[0_26px_75px_rgba(50,45,34,.16)] ${compact && !fullscreen ? "min-h-[264px] max-h-64 rounded-xl shadow-[0_6px_18px_rgba(50,45,34,.1)]" : "min-h-[min(78vh,900px)]"} ${fullscreen ? "h-screen rounded-none" : ""} ${previewClassName}`}>
     <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b border-[#e9e4da] bg-[#fffefa] px-3 py-2 sm:px-5">
       <div className="flex items-center gap-2 text-sm font-semibold text-[#2d4035]"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#eef0e9] text-[#455e4b]"><FileText size={17}/></span><span className="max-w-[min(48vw,340px)] truncate">{fileName}</span></div>
-      <div className="flex items-center gap-1">
+      <div className="menu-viewer-controls flex min-w-0 items-center gap-1">
         <ViewerButton label="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft size={18}/></ViewerButton>
         <span className="min-w-[72px] text-center text-xs tabular-nums text-[#72776e]">{pageCount ? `${page} / ${pageCount}` : "— / —"}</span>
         <ViewerButton label="Next page" disabled={pageCount === 0 || page >= pageCount} onClick={() => goToPage(page + 1)}><ChevronRight size={18}/></ViewerButton>

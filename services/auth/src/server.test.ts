@@ -3,12 +3,25 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { app } from "./server";
+import { isConfiguredSecret, isValidAdminPassword } from "./securityConfig";
 
 dotenv.config({ path: ".env.admin.local" });
 const adminEmail = process.env.ADMIN_EMAIL;
 const adminPassword = process.env.ADMIN_PASSWORD;
 
 describe("auth service", () => {
+  it("rejects placeholder security configuration", () => {
+    expect(isConfiguredSecret("REPLACE_WITH_AT_LEAST_32_RANDOM_CHARACTERS")).toBe(false);
+    expect(isConfiguredSecret("x".repeat(32))).toBe(true);
+    expect(isValidAdminPassword("SET_ME")).toBe(false);
+  });
+
+  it("returns JSON for unknown API routes", async () => {
+    const response = await request(app).get("/api/not-a-route");
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
   it("rejects invalid credentials", async () => {
     const response = await request(app).post("/api/auth/session").set("X-Forwarded-For", "198.51.100.1").send({ email: adminEmail, password: "WrongPassword123!" });
     expect(response.status).toBe(401);

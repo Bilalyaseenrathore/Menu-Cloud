@@ -14,7 +14,7 @@ function roleLabel(role?: string) {
 export function ProfilePage() {
   const { admin } = useAuth();
   const { theme } = useTheme();
-  const name = admin?.displayName?.trim() || "MenuCloud administrator";
+  const name = admin?.displayName?.trim() || "Kashmir Menu administrator";
   const initial = name.trim().slice(0, 1).toUpperCase() || "A";
 
   return <div className="app-page profile-page">
@@ -45,7 +45,7 @@ export function ProfilePage() {
 
       <div className="profile-side-sections">
         <Card className="profile-section-card profile-preference-card">
-          <div className="profile-section-heading"><span className="profile-section-icon is-preference"><Palette size={16}/></span><div><h2>Preferences</h2><p>Choose how MenuCloud looks for you.</p></div></div>
+          <div className="profile-section-heading"><span className="profile-section-icon is-preference"><Palette size={16}/></span><div><h2>Preferences</h2><p>Choose how Kashmir Menu looks for you.</p></div></div>
           <div className="profile-preference-row"><div><strong>Appearance</strong><span>Theme applies across the dashboard.</span></div><ThemeToggle className="profile-theme-toggle" /></div>
           <div className="profile-theme-state"><span className={`profile-theme-dot ${theme}`}/>{theme === "dark" ? "Dark theme is active" : "Light theme is active"}<span>· saved automatically</span></div>
         </Card>

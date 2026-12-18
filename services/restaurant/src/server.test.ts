@@ -3,11 +3,22 @@ import request from "supertest";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { PrismaClient } from "../generated/client";
-import { app } from "./server";
+import { app, isConfiguredSecret } from "./server";
 
 const prisma = new PrismaClient();
 
 describe("restaurant service", () => {
+  it("rejects placeholder service secrets", () => {
+    expect(isConfiguredSecret("REPLACE_WITH_AT_LEAST_32_RANDOM_CHARACTERS")).toBe(false);
+    expect(isConfiguredSecret("x".repeat(32))).toBe(true);
+  });
+
+  it("returns JSON for unknown API routes", async () => {
+    const response = await request(app).get("/api/not-a-route");
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
   it("requires authentication", async () => {
     const response = await request(app).get("/api/restaurants");
     expect(response.status).toBe(401);

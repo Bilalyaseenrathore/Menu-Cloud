@@ -1,3 +1,5 @@
+CREATE SCHEMA IF NOT EXISTS auth_schema;
+
 CREATE TABLE IF NOT EXISTS auth_schema.admin_users (
   id UUID PRIMARY KEY,
   email VARCHAR(254) NOT NULL,

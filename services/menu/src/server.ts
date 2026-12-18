@@ -11,14 +11,19 @@ import { z } from "zod";
 import { PrismaClient } from "../generated/client";
 import { errorHandler, HttpError } from "./error";
 import { LocalMenuStorage, S3MenuStorage, type MenuStorage } from "./storage";
+import { createUploadAdmission } from "./uploadConcurrency";
 
 export const app = express();
 const prisma = new PrismaClient();
 const jwtSecret = process.env.JWT_SECRET;
 const restaurantServiceUrl = process.env.RESTAURANT_SERVICE_URL;
 const internalToken = process.env.INTERNAL_SERVICE_TOKEN;
-if (!jwtSecret || jwtSecret.length < 32 || !restaurantServiceUrl || !internalToken || internalToken.length < 32) {
-  throw new Error("JWT_SECRET and INTERNAL_SERVICE_TOKEN must be at least 32 characters; RESTAURANT_SERVICE_URL is required");
+const placeholderSecretPattern = /(?:replace[-_ ]?with|change[-_ ]?me|set[-_ ]?me|placeholder)/i;
+export function isConfiguredSecret(value: string | undefined): value is string {
+  return Boolean(value && value.length >= 32 && !placeholderSecretPattern.test(value));
+}
+if (!isConfiguredSecret(jwtSecret) || !restaurantServiceUrl || !isConfiguredSecret(internalToken)) {
+  throw new Error("JWT_SECRET and INTERNAL_SERVICE_TOKEN must be non-placeholder values of at least 32 characters; RESTAURANT_SERVICE_URL is required");
 }
 const jwtSecretValue = jwtSecret;
 const internalTokenValue = internalToken;
@@ -40,6 +45,11 @@ if (storageDriver === "local") {
 }
 const maxBytes = Number(process.env.MAX_MENU_UPLOAD_BYTES ?? 10 * 1024 * 1024);
 if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new Error("MAX_MENU_UPLOAD_BYTES must be a positive safe integer");
+const maxConcurrentUploads = Number(process.env.MAX_CONCURRENT_MENU_UPLOADS ?? 5);
+if (!Number.isSafeInteger(maxConcurrentUploads) || maxConcurrentUploads < 1) {
+  throw new Error("MAX_CONCURRENT_MENU_UPLOADS must be a positive safe integer");
+}
+const uploadAdmission = createUploadAdmission(maxConcurrentUploads);
 
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",").map((s) => s.trim()) ?? "http://localhost:5173" }));
 app.use(helmet());
@@ -101,6 +111,17 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxBytes, files: 1 },
 });
+
+function limitConcurrentUploads(_req: Request, res: Response, next: NextFunction) {
+  const release = uploadAdmission.tryAcquire();
+  if (!release) {
+    res.setHeader("Retry-After", "1");
+    return next(new HttpError(503, "UPLOAD_CAPACITY_EXCEEDED", "Menu upload capacity is temporarily full. Retry shortly."));
+  }
+  res.once("finish", release);
+  res.once("close", release);
+  next();
+}
 
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -378,6 +399,30 @@ async function eligibilityBySlug(slug: string) {
   }
 }
 
+async function restaurantIdsForActor(actor: AuthRequest["admin"]) {
+  if (!actor) throw new HttpError(401, "UNAUTHENTICATED", "A bearer token is required");
+  if (actor.role === "SUPER_ADMIN") return null;
+
+  try {
+    const response = await fetch(`${restaurantServiceUrlValue}/internal/users/${encodeURIComponent(actor.id)}/restaurants`, {
+      headers: {
+        "x-internal-token": internalTokenValue,
+        "x-user-id": actor.id,
+        "x-user-role": actor.role,
+      },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (response.status === 403) throw new HttpError(403, "FORBIDDEN", "Restaurant workspace membership is required");
+    if (!response.ok) throw new HttpError(503, "RESTAURANT_SERVICE_UNAVAILABLE", "Restaurant access could not be verified");
+    const scope = z.object({ restaurantIds: z.array(z.string().uuid()) }).safeParse(await response.json());
+    if (!scope.success) throw new HttpError(503, "RESTAURANT_SERVICE_UNAVAILABLE", "Restaurant access could not be verified");
+    return scope.data.restaurantIds;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(503, "RESTAURANT_SERVICE_UNAVAILABLE", "Restaurant access could not be verified");
+  }
+}
+
 function enforceEligible(eligibility: MenuEligibility) {
   if (eligibility.reason === "RESTAURANT_NOT_FOUND") throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant was not found");
   if (!eligibility.eligible) throw new HttpError(403, "SUBSCRIPTION_INACTIVE", "The restaurant is not eligible for menu access");
@@ -451,16 +496,27 @@ function serializeVersion(version: { id: string; versionNumber: number; objectKe
 
 app.get("/health", (_req, res) => res.json({ status: "ok", service: "menu" }));
 
-app.get("/api/menus/summary", authenticate, async (_req: AuthRequest, res, next) => {
+app.get("/api/menus/summary", authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const [totalMenus, totalVersions] = await Promise.all([prisma.menu.count(), prisma.menuVersion.count()]);
+    const restaurantIds = await restaurantIdsForActor(req.admin);
+    const menuWhere = restaurantIds === null ? {} : { restaurantId: { in: restaurantIds } };
+    const versionWhere = restaurantIds === null ? {} : { menu: { is: { restaurantId: { in: restaurantIds } } } };
+    const [totalMenus, totalVersions] = await Promise.all([
+      prisma.menu.count({ where: menuWhere }),
+      prisma.menuVersion.count({ where: versionWhere }),
+    ]);
     res.json({ totalMenus, totalVersions, restaurantsWithMenus: totalMenus });
   } catch (error) { next(error); }
 });
 
-app.get("/api/menus/activity", authenticate, async (_req: AuthRequest, res, next) => {
+app.get("/api/menus/activity", authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const items = await prisma.menuActivityLog.findMany({ take: 20, orderBy: { createdAt: "desc" } });
+    const restaurantIds = await restaurantIdsForActor(req.admin);
+    const items = await prisma.menuActivityLog.findMany({
+      where: restaurantIds === null ? {} : { restaurantId: { in: restaurantIds } },
+      take: 20,
+      orderBy: { createdAt: "desc" },
+    });
     res.json({ items });
   } catch (error) { next(error); }
 });
@@ -494,7 +550,7 @@ app.get("/uploads/restaurants/:restaurantId/:filename", async (req, res, next) =
   } catch (error) { next(error); }
 });
 
-app.post("/api/restaurants/:restaurantId/menu/versions", authenticate, upload.single("menu"), async (req: AuthRequest, res, next) => {
+app.post("/api/restaurants/:restaurantId/menu/versions", authenticate, limitConcurrentUploads, upload.single("menu"), async (req: AuthRequest, res, next) => {
   let storedKey: string | null = null;
   try {
     const restaurantId = z.string().uuid().parse(req.params.restaurantId);
@@ -662,6 +718,7 @@ app.get("/api/public/menus/:slug", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route was not found")));
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") return res.status(413).json({ error: { code: "UPLOAD_TOO_LARGE", message: `Menu file exceeds the ${Math.floor(maxBytes / (1024 * 1024))} MiB upload limit`, requestId: res.locals.requestId } });
